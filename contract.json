@@ -6,17 +6,9 @@
   "serverKey": "wathba",
   "mcpEndpoint": "https://api.wathba.sa/mcp",
   "tools": [
-    "apply_api_upgrade",
-    "create_project",
-    "get_project_setup",
-    "get_service_integration_docs",
-    "inspect_api_upgrade",
-    "list_notices",
-    "list_project_services",
-    "list_projects",
-    "prepare_api_upgrade",
-    "preview_api_upgrade",
-    "recommend_services_for_repository",
-    "rollback_api_upgrade"
+    "wathba_execute_read_operation",
+    "wathba_execute_write_operation",
+    "wathba_get_service",
+    "wathba_open_flow"
   ]
 }

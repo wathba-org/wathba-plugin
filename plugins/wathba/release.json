@@ -3,9 +3,9 @@
   "target": "prod",
   "marketplace": "wathba",
   "plugin": "wathba",
-  "version": "2.7.1",
+  "version": "2.8.0",
   "mcpEndpoint": "https://api.wathba.sa/mcp",
   "portalOrigin": "https://platform.wathba.sa",
   "credentialMode": "oauth_pkce",
-  "contentDigest": "sha256:cdee214a94385945d770a44d429fde03c6e78f9fd9af4a7cb6e55dae64bf1f12"
+  "contentDigest": "sha256:f23873ffdabfb54449533773408f4645b674dc040909d3aa6c597039c9ac7390"
 }

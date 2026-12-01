@@ -1,5 +1,5 @@
 {
-  "version": "2.7.1",
+  "version": "2.8.0",
   "rootTarget": "prod",
   "description": "Connect your coding agent to Wathba over MCP: projects, notices, service docs, sandbox project creation and member-confirmed API upgrades for Saudi payments, OTP and domains.",
   "shortDescription": "Saudi payments, OTP, domains",
@@ -34,45 +34,27 @@
   },
   "skill": {
     "source": "src/skills/wathba/SKILL.md",
+    "upstream": {
+      "repository": "wathba-org/wathba-platform",
+      "ref": "main",
+      "path": "assets/mcp-skills/wathba/SKILL.md",
+      "sha256": "a18c235df24b885d1c7c57825c4603ad25dd0a131bfd9567a1b061b4909c4870"
+    },
     "tools": [
-      "apply_api_upgrade",
-      "create_project",
-      "get_project_setup",
-      "get_service_integration_docs",
-      "inspect_api_upgrade",
-      "list_notices",
-      "list_project_services",
-      "list_projects",
-      "prepare_api_upgrade",
-      "preview_api_upgrade",
-      "recommend_services_for_repository",
-      "rollback_api_upgrade"
+      "wathba_execute_read_operation",
+      "wathba_execute_write_operation",
+      "wathba_get_service",
+      "wathba_open_flow"
     ],
     "nonToolTerms": [
-      "authorization_required",
-      "change_domain_dns_record",
-      "change_domain_nameservers",
-      "check_wathba_pay_website",
-      "continue_wathba_pay_application",
-      "get_authentica_enablement",
-      "get_domain_dns_records",
-      "get_domain_purchase",
-      "get_wathba_pay_enablement",
-      "list_eligible_domains",
-      "open_authentica_live_test_card",
-      "open_create_api_key_card",
-      "open_domain_purchase_card",
-      "open_domain_search_card",
-      "open_enable_authentica_form",
-      "open_enable_wathba_pay_form",
-      "open_wallet_top_up_card",
-      "open_webhooks_card",
-      "report_issue",
-      "requests_link",
-      "sign_link",
-      "turn_on",
-      "use_chat",
-      "use_portal"
+      "api_key",
+      "ask_member",
+      "card_opened",
+      "flow_not_available",
+      "not_available",
+      "open_link",
+      "purchase_form",
+      "verify_on_page"
     ]
   },
   "claude": {
