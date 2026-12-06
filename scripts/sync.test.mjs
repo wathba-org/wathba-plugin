@@ -113,8 +113,8 @@ describe("the committed skill", () => {
 });
 
 describe("byte cap", () => {
-  test("is 8,000 bytes", () => {
-    assert.equal(SKILL_MAX_BYTES, 8000);
+  test("is 2,000 bytes", () => {
+    assert.equal(SKILL_MAX_BYTES, 2000);
   });
 
   test("passes a skill of exactly the cap and fails one byte over", () => {
@@ -122,7 +122,7 @@ describe("byte cap", () => {
     const atCap = skill("x".repeat(SKILL_MAX_BYTES - Buffer.byteLength(base)));
     assert.equal(Buffer.byteLength(atCap), SKILL_MAX_BYTES);
     passes(atCap);
-    fails(`${atCap}x`, /is 8001 bytes, over the 8000-byte cap/);
+    fails(`${atCap}x`, /is 2001 bytes, over the 2000-byte cap/);
   });
 
   test("counts UTF-8 bytes, so Arabic counts double", () => {
@@ -131,7 +131,7 @@ describe("byte cap", () => {
     const arabic = skill("ب".repeat(letters));
     assert.ok(arabic.length < SKILL_MAX_BYTES, "under the cap in characters");
     assert.ok(Buffer.byteLength(arabic) > SKILL_MAX_BYTES, "over the cap in bytes");
-    fails(arabic, /over the 8000-byte cap/);
+    fails(arabic, /over the 2000-byte cap/);
   });
 });
 
