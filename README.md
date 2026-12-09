@@ -112,28 +112,36 @@ plugin ships that file byte for byte, so both say the same thing:
 - **One text for DEV and production.** The server sends one file to both, so
   the skill has no `<!-- dev-only -->` blocks; `check` refuses them.
 
-### The skill is a router
+### The skill is a pointer
 
-The skill never changes when Wathba adds a service, a flow, an operation or a
-rule for a service. The server lists four tools (`wathba_get_service`,
-`wathba_open_flow`, `wathba_execute_read_operation` and
-`wathba_execute_write_operation`) and serves the rest: Wathba's rules,
-notices, projects, own operations and catalog in `wathba_get_service` with no
-arguments (the home), each service's playbook, flows and operations in
-`wathba_get_service`, and its code in its integration docs. The skill keeps
-only what never changes: how to connect, how to route a task through those
-tools, what each `wathba_open_flow` outcome means, the go-live checklist and
-the language rule. `check` holds it to that:
+The skill carries no rule of Wathba's. The server lists four tools
+(`wathba_get_service`, `wathba_open_flow`, `wathba_execute_read_operation` and
+`wathba_execute_write_operation`) and sends its own guidance when the agent
+needs it: Wathba's rules, the go-live checklist, notices, projects, own
+operations and catalog in `wathba_get_service` with no arguments (the home),
+each service's playbook, flows and operations in `wathba_get_service`, what a
+flow's outcome means in that result's `summary` and `nextStep`, the sign-in
+step for each app in the result of a call made signed out, and the app's code
+in the service's integration docs.
 
-- The built `SKILL.md` is at most 8,000 bytes (UTF-8, so Arabic counts double).
+A copy of the skill installed with the plugin stays as it was installed until
+the member updates the plugin, while the server's text changes for every host
+at a release. So the skill keeps only what a host needs before it has called
+the server: when to think of Wathba (its `description`), the four tools, to
+start with `wathba_get_service`, and what to do when the tools are missing. A
+new rule goes in the platform's server text or a service's playbook, never
+here. `check` holds the skill to that:
+
+- The built `SKILL.md` is at most 2,000 bytes (UTF-8, so Arabic counts double).
 - It names no service code: no lowercase dotted name such as
   `payments.moyasar`. Write a URL with its scheme; a bare host name looks like
   a code and fails. Two closed lists in `scripts/sync.mjs` pass: the app files
   an agent reads to learn the stack (`package.json` and a few more) and paths
   into a Wathba result's fields (`playbook.body`, `result.outcome`). Nothing
   in `plugin.config.json` can let a code through.
-- It names only the tools in `skill.tools`, plus the other snake_case terms
-  in `skill.nonToolTerms` (outcomes and flows). The unit tests hold
+- It names only the tools in `skill.tools`. `skill.nonToolTerms` lets
+  another snake_case term through and is empty: an outcome or a flow named
+  here would be a rule, and rules are the server's. The unit tests hold
   `skill.tools` to the four tools and refuse every older tool name.
 
 | Workflow | When | What it does |

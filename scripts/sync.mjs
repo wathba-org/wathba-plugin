@@ -41,11 +41,15 @@ const AGENT_MCP_SCHEMA =
 const REGISTRY_SCHEMA =
   "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json";
 const SKILL_NAME = "wathba";
-// The skill is a router that never changes when Wathba adds a service: each
-// service's guidance comes from the server (wathba_get_service's playbook).
-// The cap keeps per-service text from creeping back in; it counts the built
-// SKILL.md in UTF-8 bytes, so Arabic counts double.
-export const SKILL_MAX_BYTES = 8000;
+// The skill is a pointer: it names the four tools, sends the agent to
+// wathba_get_service and says what to do when the tools are missing. Every
+// rule comes from the server (the home's rules, tool descriptions, a
+// service's playbook, each result's summary), because an installed copy of
+// this file stays as it was installed until the member updates the plugin.
+// The cap keeps rules from creeping back in (it was 8,000 while the skill
+// carried them); it counts the built SKILL.md in UTF-8 bytes, so Arabic
+// counts double. wathba-platform's mcp-skills.spec.ts holds the same cap.
+export const SKILL_MAX_BYTES = 2000;
 // The shape of a service code (payments.moyasar, domains.souq-t2): lowercase
 // dotted words of at least two characters each, so "e.g." and "v1.2" pass. A
 // dot, slash, @, hyphen or word character next to it means a file name, path,

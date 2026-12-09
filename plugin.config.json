@@ -38,7 +38,7 @@
       "repository": "wathba-org/wathba-platform",
       "ref": "main",
       "path": "assets/mcp-skills/wathba/SKILL.md",
-      "sha256": "a18c235df24b885d1c7c57825c4603ad25dd0a131bfd9567a1b061b4909c4870"
+      "sha256": "365cff3d1f55c52914b7003da4de4ee98868276a4d2c50b92f43fe74621e2a81"
     },
     "tools": [
       "wathba_execute_read_operation",
@@ -46,16 +46,7 @@
       "wathba_get_service",
       "wathba_open_flow"
     ],
-    "nonToolTerms": [
-      "api_key",
-      "ask_member",
-      "card_opened",
-      "flow_not_available",
-      "not_available",
-      "open_link",
-      "purchase_form",
-      "verify_on_page"
-    ]
+    "nonToolTerms": []
   },
   "claude": {
     "category": "developer-tools"
