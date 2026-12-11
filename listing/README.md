@@ -4,20 +4,75 @@ Material for the public directories. Submissions happen through each
 directory's own form; nothing here is secret, and reviewer credentials never go
 in this repository.
 
-| Directory | Submit | Status (2026-11-24) |
+| Directory | Submit | Status |
 |---|---|---|
 | Official MCP Registry | `server.json`, published by `release.yml` on each `v*` tag | Listed (2.7.1) |
-| Anthropic plugin directory (Claude Code) | https://claude.ai/directory/manage, **Plugin bundle**: this repository, path `plugins/wathba`, branch `main` | Blocked: 1, 3, 4, 5, 7 |
-| Anthropic Connectors Directory (Claude web, Desktop, Cowork) | Same portal, **MCP connector**: `https://api.wathba.sa/mcp`; pair it with the plugin | Blocked: 1, 3, 4, 5, 7 |
+| Anthropic plugin directory (Claude Code) | https://claude.ai/directory/manage, **Plugin bundle**: this repository, path `directory/claude`, branch `main` | See Claude release checks below |
+| Anthropic Connectors Directory (Claude web, Desktop, Cowork) | Same portal, **MCP connector**: `https://api.wathba.sa/mcp/claude`, paired with the plugin | See Claude release checks below |
 | OpenAI plugin directory (ChatGPT and Codex) | OpenAI's portal: the `wathba-plugin-<version>.zip` from the GitHub release | Blocked: 1–6 |
 | Cursor Marketplace | https://cursor.com/marketplace/publish: this repository | Blocked: 1, 4, 5, 8 |
 | Gemini CLI extensions gallery | Add the `gemini-cli-extension` topic to this repository; a daily crawl lists it | Blocked: 1, 5. Adding the topic is the submission: don't add it early |
 
-Directories review what production serves at `https://api.wathba.sa/mcp`,
-and Gemini CLI installs from the latest GitHub release. Nothing is submitted
-until every blocker for that directory is cleared.
+## Claude release checks
 
-## Blockers
+The [Anthropic submission guide](https://claude.com/docs/directory/publish)
+covers two entries. Use the same paid Claude organization for both. Submit
+the public GitHub folder and remote connector from the table above, then
+pair them in [Manage directory](https://claude.ai/directory/manage).
+The root marketplace and `plugins/wathba` use the full connection for
+direct installs. Do not use them for this listing.
+
+1. Deploy the API and portal consent changes to DEV. Enable
+   `mcp_claude_directory` for the DEV test members. Test the generated
+   directory folder from `dev-marketplace` against
+   `https://apidev.wathba.sa/mcp/claude`. It uses the workspace skill from
+   `src/claude/SKILL.md`. Direct installs keep the existing server skill.
+2. After platform and portal promotion, set `mcp_claude_directory` to
+   `Listed` in production. Start with the Wathba team, then add the reviewer
+   account. Confirm an unlisted member cannot approve access or call the
+   connector. Release the matching plugin to `main` with a new version.
+   Validate the published folder with
+   `claude plugin validate ./directory/claude --strict`.
+3. Before the first save or submission, confirm that the portal picked up
+   `.claude-plugin/icon.png` and the privacy policy URL. A later version
+   does not replace the listing icon automatically. Verify the protected resource at
+   `https://api.wathba.sa/.well-known/oauth-protected-resource/mcp/claude`.
+   Sign in with a Wathba test account containing only sample data. Consent
+   should show `mcp:read projects:create`. Test sign-in, reconnect, all four
+   tools and the project card in Claude and Claude Code. Confirm a directory
+   token fails on the full endpoint. Verify wallet, domain purchase, payment,
+   credential and service activation calls are unavailable.
+4. Record results in `docs/acceptance/`. Follow the [connector submission
+   checklist](https://claude.com/docs/connectors/building/submission).
+   Prepare 3–5 PNGs at least 1,000 pixels wide, cropped to the card, and
+   record each prompt separately. Keep reviewer credentials out of Git and
+   the submission form. Share them only via Anthropic's review process.
+5. Use the listing copy and prompts below. The general listing text and
+   operation tables later in this document describe the full connection.
+
+**Wathba** · Developer tools
+
+Browse your Wathba projects, notices and service availability. Find Saudi
+integration documentation in Arabic or English and create a project with a
+sandbox. This connection cannot run payments, purchase domains, fund the
+wallet or enable services.
+
+تصفّح مشاريعك وتنبيهاتك والخدمات المتاحة لك في وثبة. اقرأ وثائق التكامل
+بالعربية أو الإنجليزية وأنشئ مشروعًا ببيئة اختبار. لا يتيح هذا الاتصال
+تنفيذ مدفوعات أو شراء نطاقات أو شحن المحفظة أو تفعيل الخدمات.
+
+| Example prompt | Expected result |
+|---|---|
+| List my Wathba projects and notices that need attention. | A project list and account notices, with any coverage limitations. |
+| Find integration documentation for Saudi SMS verification. | A matching catalog service and its documentation. |
+| Open the form to create a sandbox project named Store demo. | A member form. Confirm in the form and verify the resulting project. |
+
+The two read tools browse the catalog and read workspace data. The write
+executor creates a sandbox project directly on request. The flow tool and
+its card let the member name and submit the project. All modifying tools
+carry `destructiveHint: true`. See the [review criteria](https://claude.com/docs/connectors/building/review-criteria).
+
+## General marketplace blockers (November 2026 assessment)
 
 1. **Production serves an older surface.** On 2026-11-24 production ran
    `e598736` (2026-11-11): 32 tools to the model in every host (45 in card
@@ -56,7 +111,7 @@ until every blocker for that directory is cleared.
    project with sample data, and keep the wallet at 0 SAR so no purchase can
    complete. A reviewer cannot finish an Authentica live test (it goes to the
    member's phone) or a domain purchase (emailed code); leave both out of the
-   test cases. Credentials go only into each directory's form.
+   test cases. Follow each directory’s secure reviewer access process.
 5. **Recorded acceptance runs** (`docs/acceptance/`), on production with the
    reviewer account, for each host a directory covers: Claude Code and Claude
    (web) for Anthropic, ChatGPT and Codex for OpenAI, Cursor, Gemini CLI.
@@ -66,12 +121,7 @@ until every blocker for that directory is cleared.
 6. **OpenAI domain check.** OpenAI's portal gives a token to serve as plain
    text at `https://api.wathba.sa/.well-known/openai-apps-challenge` (or on
    a parent domain). The platform has no such route yet.
-7. **Anthropic screenshots and hints.** Cards (MCP Apps) need 3–5 PNG
-   screenshots at least 1000 px wide, from the Claude acceptance run.
-   Anthropic asks for `destructiveHint: true` on tools that modify data; every
-   tool here sets all three hints, but many writes (such as
-   `create_wathba_project` and `wathba_open_flow`) set it to `false`, which a
-   reviewer may question.
+7. **Anthropic screenshots and hints.** See the Claude release checks above.
 8. **Cursor lists few publishers so far.** Every plugin is reviewed by hand,
    and Cursor says it works with "a small group of trusted partners" for now,
    pointing others to cursor.directory.
@@ -102,9 +152,10 @@ the generated metadata.
 
 `src/assets/wathba-icon-light.png` and `wathba-icon-dark.png`: square 512×512
 PNGs (light and dark theme), used as the logo and composer icon. The generator
-rejects any icon that is not a square PNG of 48 to 4096 pixels under 5 MiB.
+checks square PNGs of 48 to 4096 pixels up to 5 MiB. For Claude it also
+checks the copy under `.claude-plugin/` is 512 to 2048 pixels and under 2 MiB.
 
-## Listing text
+## General listing text for the full connection
 
 **Name:** Wathba (وثبة)
 
@@ -130,7 +181,7 @@ an API key.
 **Category:** Developer tools
 
 **Authentication:** OAuth 2.1 with PKCE (dynamic client registration and
-Client ID Metadata Documents supported). Every connection is granted
+Client ID Metadata Documents supported). The full connection requests
 `mcp:read mcp:api-contracts:upgrade projects:create services:enable services:test`;
 the member approves it on the Wathba consent page.
 
