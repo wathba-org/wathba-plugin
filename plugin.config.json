@@ -38,23 +38,10 @@
       "repository": "wathba-org/wathba-platform",
       "ref": "main",
       "path": "assets/mcp-skills/wathba/SKILL.md",
-      "sha256": "0aac24d513cbe1bbe9c023f8b69c1b812fb40e119b596861571f1d3feaec7ae2"
+      "sha256": "0c4b93d34091243f8b58ba82130945e31d5c8c804143b296fd629fd198075022"
     },
     "tools": [
-      "wathba_flow_approve_action",
-      "wathba_flow_create_project",
-      "wathba_flow_enable_service",
-      "wathba_flow_live_test_service",
-      "wathba_flow_manage_api_keys",
-      "wathba_flow_manage_webhooks",
-      "wathba_flow_purchase_domain",
-      "wathba_flow_search_domains",
-      "wathba_flow_top_up_wallet",
-      "wathba_get_project_setup",
-      "wathba_get_service",
-      "wathba_get_service_integration_docs",
-      "wathba_list_project_services",
-      "wathba_list_projects"
+      "wathba_get_service"
     ],
     "nonToolTerms": []
   },

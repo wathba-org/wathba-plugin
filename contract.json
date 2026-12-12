@@ -6,19 +6,6 @@
   "serverKey": "wathba",
   "mcpEndpoint": "https://api.wathba.sa/mcp",
   "tools": [
-    "wathba_flow_approve_action",
-    "wathba_flow_create_project",
-    "wathba_flow_enable_service",
-    "wathba_flow_live_test_service",
-    "wathba_flow_manage_api_keys",
-    "wathba_flow_manage_webhooks",
-    "wathba_flow_purchase_domain",
-    "wathba_flow_search_domains",
-    "wathba_flow_top_up_wallet",
-    "wathba_get_project_setup",
-    "wathba_get_service",
-    "wathba_get_service_integration_docs",
-    "wathba_list_project_services",
-    "wathba_list_projects"
+    "wathba_get_service"
   ]
 }

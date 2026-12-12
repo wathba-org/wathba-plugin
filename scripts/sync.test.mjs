@@ -38,11 +38,14 @@ function skill(body = "", description = "Use for anything involving Wathba.") {
   );
 }
 
-// The discrete Wathba tools the skill relies on (unrolled operations and
-// interactive flows, plus the read-only service inspector). Legacy generic
-// meta-executors and pre-prefix aliases are unlisted for backward compatibility
-// only and must not appear in the skill.
-const SKILL_TOOLS = [
+// The skill starts at wathba_get_service and follows whatever tools the server
+// lists and names in its guidance, so one file works across both the 4-tool
+// production surface (while mcp_unrolled_tools is off) and the unrolled surface.
+const SKILL_TOOLS = ["wathba_get_service"];
+const SURFACE_SPECIFIC_TOOLS = [
+  "wathba_execute_read_operation",
+  "wathba_execute_write_operation",
+  "wathba_open_flow",
   "wathba_flow_approve_action",
   "wathba_flow_create_project",
   "wathba_flow_enable_service",
@@ -53,15 +56,9 @@ const SKILL_TOOLS = [
   "wathba_flow_search_domains",
   "wathba_flow_top_up_wallet",
   "wathba_get_project_setup",
-  "wathba_get_service",
   "wathba_get_service_integration_docs",
   "wathba_list_project_services",
   "wathba_list_projects",
-];
-const DEPRECATED_META_EXECUTORS = [
-  "wathba_execute_read_operation",
-  "wathba_execute_write_operation",
-  "wathba_open_flow",
 ];
 const UNLISTED_TOOLS = {
   get_service: "get_wathba_service",
@@ -110,19 +107,19 @@ describe("the committed skill", () => {
     assert.ok(Buffer.byteLength(source) <= SKILL_MAX_BYTES, "over the cap");
   });
 
-  test("relies on exactly the declared discrete unrolled tools", async () => {
+  test("relies only on wathba_get_service so it works across both tool surfaces", async () => {
     const real = await loadConfig();
     assert.deepEqual([...real.skill.tools].sort(), SKILL_TOOLS);
-    for (const meta of DEPRECATED_META_EXECUTORS)
-      assert.ok(!real.skill.tools.includes(meta), `${meta} must not be in skill.tools`);
+    for (const tool of SURFACE_SPECIFIC_TOOLS)
+      assert.ok(!real.skill.tools.includes(tool), `${tool} must not be in skill.tools`);
   });
 
-  test("names no deprecated meta-executor or unlisted legacy tool", async () => {
+  test("names no surface-specific or unlisted legacy tool", async () => {
     const real = await loadConfig();
     const { skill: source } = await loadSources(real);
-    for (const meta of DEPRECATED_META_EXECUTORS) {
-      assert.ok(!real.skill.nonToolTerms.includes(meta), `${meta} is in skill.nonToolTerms`);
-      assert.ok(!names(source, meta), `${meta} is in SKILL.md`);
+    for (const tool of SURFACE_SPECIFIC_TOOLS) {
+      assert.ok(!real.skill.nonToolTerms.includes(tool), `${tool} is in skill.nonToolTerms`);
+      assert.ok(!names(source, tool), `${tool} is in SKILL.md`);
     }
     for (const [own, listed] of Object.entries(UNLISTED_TOOLS))
       for (const tool of [own, listed]) {

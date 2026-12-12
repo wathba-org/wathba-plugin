@@ -7,5 +7,5 @@
   "mcpEndpoint": "https://api.wathba.sa/mcp",
   "portalOrigin": "https://platform.wathba.sa",
   "credentialMode": "oauth_pkce",
-  "contentDigest": "sha256:00288fb5028bea4194707aab10667ea571e07aee3104d65bee21ba963af3b1f3"
+  "contentDigest": "sha256:f7e990a442e5c66dac56015d47dff78ebe9658c269f361e542940b448d84e54f"
 }
