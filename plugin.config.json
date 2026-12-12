@@ -1,5 +1,5 @@
 {
-  "version": "2.8.0",
+  "version": "2.9.0",
   "rootTarget": "prod",
   "description": "Connect your coding agent to Wathba over MCP: projects, notices, service docs, sandbox project creation and member-confirmed API upgrades for Saudi payments, OTP and domains.",
   "shortDescription": "Saudi payments, OTP, domains",
@@ -38,13 +38,10 @@
       "repository": "wathba-org/wathba-platform",
       "ref": "main",
       "path": "assets/mcp-skills/wathba/SKILL.md",
-      "sha256": "365cff3d1f55c52914b7003da4de4ee98868276a4d2c50b92f43fe74621e2a81"
+      "sha256": "0c4b93d34091243f8b58ba82130945e31d5c8c804143b296fd629fd198075022"
     },
     "tools": [
-      "wathba_execute_read_operation",
-      "wathba_execute_write_operation",
-      "wathba_get_service",
-      "wathba_open_flow"
+      "wathba_get_service"
     ],
     "nonToolTerms": []
   },
@@ -63,7 +60,21 @@
       "List my Wathba projects and any notices that need my attention.",
       "Which Wathba services fit this repository?",
       "Add Authentica OTP to this app."
-    ]
+    ],
+    "auth": {
+      "type": "oauth",
+      "scopes": [
+        "mcp:read",
+        "mcp:api-contracts:upgrade",
+        "projects:create",
+        "services:enable",
+        "services:test",
+        "mcp:wallet:read"
+      ],
+      "client": {
+        "mode": "cimd"
+      }
+    }
   },
   "registry": {
     "name": "io.github.wathba-org/wathba",

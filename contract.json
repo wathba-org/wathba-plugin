@@ -6,9 +6,6 @@
   "serverKey": "wathba",
   "mcpEndpoint": "https://api.wathba.sa/mcp",
   "tools": [
-    "wathba_execute_read_operation",
-    "wathba_execute_write_operation",
-    "wathba_get_service",
-    "wathba_open_flow"
+    "wathba_get_service"
   ]
 }
