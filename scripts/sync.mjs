@@ -132,6 +132,13 @@ export async function loadConfig() {
   }
   if (config.codex.defaultPrompt.length > 3)
     fail("config", "Codex allows at most 3 default prompts");
+  const codexAuth = config.codex.auth;
+  if (codexAuth?.type !== "oauth")
+    fail("config", 'codex.auth.type must be "oauth"');
+  if (!Array.isArray(codexAuth.scopes) || codexAuth.scopes.length === 0)
+    fail("config", "codex.auth.scopes must be a non-empty list");
+  if (codexAuth.client?.mode !== "cimd")
+    fail("config", 'codex.auth.client.mode must be "cimd"');
   for (const prompt of config.codex.defaultPrompt)
     if (prompt.length > 128)
       fail("config", `default prompt over 128 characters: ${prompt}`);
@@ -512,6 +519,13 @@ function buildFiles(config, sources, targetName, version) {
             logoDark: "./assets/wathba-icon-dark.png",
             defaultPrompt: config.codex.defaultPrompt,
           },
+          auth: {
+            type: config.codex.auth.type,
+            authorizationUrl: `${target.portalOrigin}/oauth/authorize`,
+            tokenUrl: `${target.apiOrigin}/v1/oauth/token`,
+            scopes: config.codex.auth.scopes,
+            client: config.codex.auth.client,
+          },
         },
       },
     }),
@@ -702,6 +716,27 @@ export function validate(config, targetName, files, version) {
     if (!path?.startsWith("./") || !files.has(`${pluginDir}/${path.slice(2)}`))
       fail("paths", `Codex ${key} must be a ./ path inside the plugin`);
   }
+  const openaiAuth = portable.extensions?.["com.openai"]?.auth;
+  if (!openaiAuth) fail("schema", "plugin.json lacks extensions.com.openai.auth");
+  exactKeys(
+    openaiAuth,
+    ["type", "authorizationUrl", "tokenUrl", "scopes", "client"],
+    "extensions.com.openai.auth",
+  );
+  if (openaiAuth.type !== "oauth")
+    fail("schema", 'extensions.com.openai.auth.type must be "oauth"');
+  if (openaiAuth.authorizationUrl !== `${target.portalOrigin}/oauth/authorize`)
+    fail("oauth", `extensions.com.openai.auth.authorizationUrl must be ${target.portalOrigin}/oauth/authorize`);
+  if (openaiAuth.tokenUrl !== `${target.apiOrigin}/v1/oauth/token`)
+    fail("oauth", `extensions.com.openai.auth.tokenUrl must be ${target.apiOrigin}/v1/oauth/token`);
+  if (
+    !Array.isArray(openaiAuth.scopes) ||
+    openaiAuth.scopes.length === 0 ||
+    !openaiAuth.scopes.every((scope) => typeof scope === "string" && scope.length > 0)
+  )
+    fail("oauth", "extensions.com.openai.auth.scopes must be a non-empty list of strings");
+  if (openaiAuth.client?.mode !== "cimd")
+    fail("oauth", 'extensions.com.openai.auth.client.mode must be "cimd"');
 
   // Claude manifest.
   const claudeManifest = parse(files, `${pluginDir}/.claude-plugin/plugin.json`);

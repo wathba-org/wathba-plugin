@@ -38,14 +38,29 @@ function skill(body = "", description = "Use for anything involving Wathba.") {
   );
 }
 
-// The four tools every host lists, and the names that left the list: each
-// tool by its own name and by the name hosts listed before it (the platform's
-// juriba/mcp-four-tools). The 16 stay callable in chats opened before, but no
-// new chat lists them: their work is now operations.
-const FOUR_TOOLS = [
+// The discrete Wathba tools the skill relies on (unrolled operations and
+// interactive flows, plus the read-only service inspector). Legacy generic
+// meta-executors and pre-prefix aliases are unlisted for backward compatibility
+// only and must not appear in the skill.
+const SKILL_TOOLS = [
+  "wathba_flow_approve_action",
+  "wathba_flow_create_project",
+  "wathba_flow_enable_service",
+  "wathba_flow_live_test_service",
+  "wathba_flow_manage_api_keys",
+  "wathba_flow_manage_webhooks",
+  "wathba_flow_purchase_domain",
+  "wathba_flow_search_domains",
+  "wathba_flow_top_up_wallet",
+  "wathba_get_project_setup",
+  "wathba_get_service",
+  "wathba_get_service_integration_docs",
+  "wathba_list_project_services",
+  "wathba_list_projects",
+];
+const DEPRECATED_META_EXECUTORS = [
   "wathba_execute_read_operation",
   "wathba_execute_write_operation",
-  "wathba_get_service",
   "wathba_open_flow",
 ];
 const UNLISTED_TOOLS = {
@@ -95,14 +110,20 @@ describe("the committed skill", () => {
     assert.ok(Buffer.byteLength(source) <= SKILL_MAX_BYTES, "over the cap");
   });
 
-  test("relies on exactly the four listed tools", async () => {
+  test("relies on exactly the declared discrete unrolled tools", async () => {
     const real = await loadConfig();
-    assert.deepEqual([...real.skill.tools].sort(), FOUR_TOOLS);
+    assert.deepEqual([...real.skill.tools].sort(), SKILL_TOOLS);
+    for (const meta of DEPRECATED_META_EXECUTORS)
+      assert.ok(!real.skill.tools.includes(meta), `${meta} must not be in skill.tools`);
   });
 
-  test("names no tool outside the four, by its own name or the one hosts listed before", async () => {
+  test("names no deprecated meta-executor or unlisted legacy tool", async () => {
     const real = await loadConfig();
     const { skill: source } = await loadSources(real);
+    for (const meta of DEPRECATED_META_EXECUTORS) {
+      assert.ok(!real.skill.nonToolTerms.includes(meta), `${meta} is in skill.nonToolTerms`);
+      assert.ok(!names(source, meta), `${meta} is in SKILL.md`);
+    }
     for (const [own, listed] of Object.entries(UNLISTED_TOOLS))
       for (const tool of [own, listed]) {
         assert.ok(!real.skill.tools.includes(tool), `${tool} is in skill.tools`);
@@ -452,6 +473,19 @@ describe("Gemini CLI and Cursor packages", () => {
       assert.equal(files.get("skills/wathba/SKILL.md"), files.get(`plugins/${plugin}/skills/wathba/SKILL.md`));
     });
 
+    test(`${target}: portable manifest declares OpenAI OAuth CIMD metadata for its own origin`, async () => {
+      const { config, files, plugin } = await built(target);
+      const { apiOrigin, portalOrigin } = config.targets[target];
+      const portable = JSON.parse(files.get(`plugins/${plugin}/plugin.json`));
+      assert.deepEqual(portable.extensions["com.openai"].auth, {
+        type: "oauth",
+        authorizationUrl: `${portalOrigin}/oauth/authorize`,
+        tokenUrl: `${apiOrigin}/v1/oauth/token`,
+        scopes: config.codex.auth.scopes,
+        client: { mode: "cimd" },
+      });
+    });
+
     test(`${target}: Cursor's manifest names the plugin and a logo inside it`, async () => {
       const { config, files, plugin } = await built(target);
       const cursor = JSON.parse(files.get(`plugins/${plugin}/.cursor-plugin/plugin.json`));
@@ -544,6 +578,17 @@ describe("Gemini CLI and Cursor packages", () => {
     rejects(config, "prod", edited(files, "gemini-extension.json", (g) => { g.name = "wathba-dev"; }), /gemini-extension.json name/);
     rejects(config, "prod", edited(files, "gemini-extension.json", (g) => { g.version = "0.0.1"; }), /gemini-extension.json version/);
     rejects(config, "prod", edited(files, "gemini-extension.json", (g) => { g.contextFileName = "GEMINI.md"; }), /unexpected key contextFileName/);
+  });
+
+  test("refuses invalid or cross-environment OpenAI OAuth metadata in plugin.json", async () => {
+    const { config, files } = await built("prod");
+    const path = "plugins/wathba/plugin.json";
+    rejects(config, "prod", edited(files, path, (p) => { delete p.extensions["com.openai"].auth; }), /lacks extensions\.com\.openai\.auth/);
+    rejects(config, "prod", edited(files, path, (p) => { p.extensions["com.openai"].auth.type = "api_key"; }), /auth\.type must be "oauth"/);
+    rejects(config, "prod", edited(files, path, (p) => { p.extensions["com.openai"].auth.authorizationUrl = "https://platformdev.wathba.sa/oauth/authorize"; }), /authorizationUrl must be/);
+    rejects(config, "prod", edited(files, path, (p) => { p.extensions["com.openai"].auth.tokenUrl = "https://apidev.wathba.sa/v1/oauth/token"; }), /tokenUrl must be/);
+    rejects(config, "prod", edited(files, path, (p) => { p.extensions["com.openai"].auth.scopes = []; }), /scopes must be a non-empty list/);
+    rejects(config, "prod", edited(files, path, (p) => { p.extensions["com.openai"].auth.client = { mode: "dcr" }; }), /client\.mode must be "cimd"/);
   });
 
   test("refuses a Cursor logo outside the plugin or a component path", async () => {
