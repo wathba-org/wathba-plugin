@@ -30,6 +30,7 @@ export HOME="$work/home" CLAUDE_CONFIG_DIR="$work/claude" CODEX_HOME="$work/code
 echo "== Claude Code: validate"
 claude plugin validate "$tree" --strict
 claude plugin validate "$tree/plugins/$plugin" --strict
+claude plugin validate "$tree/directory/claude" --strict
 
 echo "== Claude Code: install $id"
 claude plugin marketplace add "$tree"

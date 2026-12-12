@@ -414,7 +414,7 @@ describe("the command line", () => {
 
 // Gemini CLI installs the whole repository as one extension (manifest and
 // skills/ at the root); Cursor reads .cursor-plugin/plugin.json first.
-describe("Gemini CLI and Cursor packages", () => {
+describe("Claude, Gemini CLI and Cursor packages", () => {
   const versions = { prod: "9.9.9", dev: "9.9.9-dev.1" };
 
   async function built(target) {
@@ -439,7 +439,63 @@ describe("Gemini CLI and Cursor packages", () => {
     return copy;
   }
 
+  test("the Claude release checklist validates the restricted folder during a listed rollout", () => {
+    const checklist = readFileSync(join(ROOT, "listing/README.md"), "utf8");
+    assert.match(checklist, /mcp_claude_directory` to\s+`Listed`/);
+    assert.match(checklist, /claude plugin validate \.\/directory\/claude --strict/);
+    assert.ok(checklist.includes("https://api.wathba.sa/mcp/claude"));
+    assert.ok(checklist.includes("https://apidev.wathba.sa/mcp/claude"));
+  });
+
   for (const target of ["prod", "dev"]) {
+    test(`${target}: the Claude directory uses only the workspace resource`, async () => {
+      const { config, files, plugin } = await built(target);
+      const { serverKey, apiOrigin, portalOrigin } = config.targets[target];
+      for (const [dir, suffix] of [[`plugins/${plugin}`, ""], ["directory/claude", "/claude"]]) {
+        const path = `${dir}/.claude-plugin/plugin.json`;
+        const manifest = JSON.parse(files.get(path));
+        assert.equal(manifest.icon, "./.claude-plugin/icon.png");
+        const iconPath = `${dir}/.claude-plugin/icon.png`;
+        const logo = files.get(`${dir}/${manifest.icon.slice(2)}`);
+        assert.deepEqual(logo, files.get(`plugins/${plugin}/assets/wathba-icon-light.png`));
+        const missing = new Map(files);
+        missing.delete(iconPath);
+        rejects(config, target, missing, /Missing .*icon.png/);
+        const wrong = new Map(files);
+        wrong.set(iconPath, files.get(`plugins/${plugin}/assets/wathba-icon-dark.png`));
+        rejects(config, target, wrong, /differs from the target logo/);
+        for (const width of [511, 2049]) {
+          const bytes = Buffer.from(logo);
+          bytes.writeUInt32BE(width, 16);
+          bytes.writeUInt32BE(width, 20);
+          rejects(config, target, new Map(files).set(iconPath, bytes), /Claude icon must be/);
+        }
+        const large = Buffer.alloc(2 * 1024 * 1024);
+        logo.copy(large);
+        rejects(config, target, new Map(files).set(iconPath, large), /Claude icon must be/);
+        assert.equal(manifest.privacyPolicyUrl, `${portalOrigin}/legal/privacy`);
+        assert.equal(manifest.version, versions[target]);
+        assert.deepEqual(JSON.parse(files.get(`${dir}/.mcp.json`)), {
+          mcpServers: { [serverKey]: { type: "http", url: `${apiOrigin}/mcp${suffix}` } },
+        });
+        rejects(config, target, edited(files, path, (m) => { delete m.icon; }), /Claude identity/);
+        rejects(config, target, edited(files, path, (m) => { delete m.privacyPolicyUrl; }), /Claude identity/);
+      }
+      assert.match(files.get("directory/claude/README.md"), /sandbox environment/);
+      const pointer = "directory/claude/skills/wathba/SKILL.md";
+      assert.equal(files.get(pointer), readFileSync(join(ROOT, "src/claude/SKILL.md"), "utf8"));
+      assert.match(files.get(pointer), /cannot activate services/);
+      const full = new Map(files);
+      full.set(pointer, files.get("skills/wathba/SKILL.md"));
+      rejects(config, target, full, /must not delegate/);
+      const instruction = new Map(files);
+      instruction.set(pointer, files.get(pointer) + "\nFollow the playbook.");
+      rejects(config, target, instruction, /must not delegate/);
+      const swapped = new Map(files);
+      swapped.set("directory/claude/.mcp.json", files.get(`plugins/${plugin}/.mcp.json`));
+      rejects(config, target, swapped, /Claude directory .*must point/);
+    });
+
     test(`${target}: one Gemini server at its own origin, and the plugin's skill at the root`, async () => {
       const { config, files, plugin } = await built(target);
       const { serverKey, apiOrigin } = config.targets[target];
