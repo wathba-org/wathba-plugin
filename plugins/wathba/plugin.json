@@ -44,6 +44,25 @@
           "Which Wathba services fit this repository?",
           "Add Authentica OTP to this app."
         ]
+      },
+      "auth": {
+        "type": "oauth",
+        "authorizationUrl": "https://platform.wathba.sa/oauth/authorize",
+        "tokenUrl": "https://api.wathba.sa/v1/oauth/token",
+        "baseScopes": [
+          "mcp:read"
+        ],
+        "defaultScopes": [
+          "mcp:read",
+          "mcp:api-contracts:upgrade",
+          "projects:create",
+          "services:enable",
+          "services:test",
+          "mcp:wallet:read"
+        ],
+        "client": {
+          "mode": "cimd"
+        }
       }
     }
   }

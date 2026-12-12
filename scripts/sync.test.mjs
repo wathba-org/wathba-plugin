@@ -470,13 +470,12 @@ describe("Gemini CLI and Cursor packages", () => {
       assert.equal(files.get("skills/wathba/SKILL.md"), files.get(`plugins/${plugin}/skills/wathba/SKILL.md`));
     });
 
-    test(`${target}: mcp.json declares OpenAI OAuth CIMD metadata for its own origin and plugin.json keeps only interface`, async () => {
+    test(`${target}: plugin.json declares OpenAI OAuth CIMD metadata for its own origin and mcp.json stays strict`, async () => {
       const { config, files, plugin } = await built(target);
       const { apiOrigin, portalOrigin, serverKey } = config.targets[target];
       const portable = JSON.parse(files.get(`plugins/${plugin}/plugin.json`));
-      assert.deepEqual(Object.keys(portable.extensions["com.openai"]), ["interface"]);
-      const mcp = JSON.parse(files.get(`plugins/${plugin}/mcp.json`));
-      assert.deepEqual(mcp.mcpServers[serverKey].extensions["com.openai"].auth, {
+      assert.deepEqual(Object.keys(portable.extensions["com.openai"]), ["interface", "auth"]);
+      assert.deepEqual(portable.extensions["com.openai"].auth, {
         type: "oauth",
         authorizationUrl: `${portalOrigin}/oauth/authorize`,
         tokenUrl: `${apiOrigin}/v1/oauth/token`,
@@ -484,6 +483,8 @@ describe("Gemini CLI and Cursor packages", () => {
         defaultScopes: config.codex.auth.defaultScopes,
         client: { mode: "cimd" },
       });
+      const mcp = JSON.parse(files.get(`plugins/${plugin}/mcp.json`));
+      assert.deepEqual(Object.keys(mcp.mcpServers[serverKey]), ["type", "url"]);
     });
 
     test(`${target}: Cursor's manifest names the plugin and a logo inside it`, async () => {
@@ -580,18 +581,18 @@ describe("Gemini CLI and Cursor packages", () => {
     rejects(config, "prod", edited(files, "gemini-extension.json", (g) => { g.contextFileName = "GEMINI.md"; }), /unexpected key contextFileName/);
   });
 
-  test("refuses invalid or cross-environment OpenAI OAuth metadata in mcp.json or misplaced auth in plugin.json", async () => {
+  test("refuses invalid or cross-environment OpenAI OAuth metadata in plugin.json or extra keys in mcp.json", async () => {
     const { config, files } = await built("prod");
-    const pluginPath = "plugins/wathba/plugin.json";
-    rejects(config, "prod", edited(files, pluginPath, (p) => { p.extensions["com.openai"].auth = { type: "oauth" }; }), /unexpected key auth/);
     const mcpPath = "plugins/wathba/mcp.json";
-    rejects(config, "prod", edited(files, mcpPath, (m) => { delete m.mcpServers.wathba.extensions["com.openai"].auth; }), /lacks extensions\.com\.openai\.auth/);
-    rejects(config, "prod", edited(files, mcpPath, (m) => { m.mcpServers.wathba.extensions["com.openai"].auth.type = "api_key"; }), /auth\.type must be "oauth"/);
-    rejects(config, "prod", edited(files, mcpPath, (m) => { m.mcpServers.wathba.extensions["com.openai"].auth.authorizationUrl = "https://platformdev.wathba.sa/oauth/authorize"; }), /authorizationUrl must be/);
-    rejects(config, "prod", edited(files, mcpPath, (m) => { m.mcpServers.wathba.extensions["com.openai"].auth.tokenUrl = "https://apidev.wathba.sa/v1/oauth/token"; }), /tokenUrl must be/);
-    rejects(config, "prod", edited(files, mcpPath, (m) => { m.mcpServers.wathba.extensions["com.openai"].auth.baseScopes = []; }), /baseScopes must be a non-empty list/);
-    rejects(config, "prod", edited(files, mcpPath, (m) => { m.mcpServers.wathba.extensions["com.openai"].auth.defaultScopes = []; }), /defaultScopes must be a non-empty list/);
-    rejects(config, "prod", edited(files, mcpPath, (m) => { m.mcpServers.wathba.extensions["com.openai"].auth.client = { mode: "dcr" }; }), /client\.mode must be "cimd"/);
+    rejects(config, "prod", edited(files, mcpPath, (m) => { m.mcpServers.wathba.extensions = {}; }), /unexpected key extensions/);
+    const pluginPath = "plugins/wathba/plugin.json";
+    rejects(config, "prod", edited(files, pluginPath, (p) => { delete p.extensions["com.openai"].auth; }), /lacks extensions\.com\.openai\.auth/);
+    rejects(config, "prod", edited(files, pluginPath, (p) => { p.extensions["com.openai"].auth.type = "api_key"; }), /auth\.type must be "oauth"/);
+    rejects(config, "prod", edited(files, pluginPath, (p) => { p.extensions["com.openai"].auth.authorizationUrl = "https://platformdev.wathba.sa/oauth/authorize"; }), /authorizationUrl must be/);
+    rejects(config, "prod", edited(files, pluginPath, (p) => { p.extensions["com.openai"].auth.tokenUrl = "https://apidev.wathba.sa/v1/oauth/token"; }), /tokenUrl must be/);
+    rejects(config, "prod", edited(files, pluginPath, (p) => { p.extensions["com.openai"].auth.baseScopes = []; }), /baseScopes must be a non-empty list/);
+    rejects(config, "prod", edited(files, pluginPath, (p) => { p.extensions["com.openai"].auth.defaultScopes = []; }), /defaultScopes must be a non-empty list/);
+    rejects(config, "prod", edited(files, pluginPath, (p) => { p.extensions["com.openai"].auth.client = { mode: "dcr" }; }), /client\.mode must be "cimd"/);
   });
 
   test("refuses a Cursor logo outside the plugin or a component path", async () => {

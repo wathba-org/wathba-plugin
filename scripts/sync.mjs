@@ -521,6 +521,17 @@ function buildFiles(config, sources, targetName, version) {
             logoDark: "./assets/wathba-icon-dark.png",
             defaultPrompt: config.codex.defaultPrompt,
           },
+          // Agent Plugins 1.0.0 mcp.schema.json sets additionalProperties: false
+          // on streamableHttpServer (Codex CLI drops mcp.json if extra keys are
+          // added there), while plugin.schema.json explicitly carries extensions.
+          auth: {
+            type: config.codex.auth.type,
+            authorizationUrl: `${target.portalOrigin}/oauth/authorize`,
+            tokenUrl: `${target.apiOrigin}/v1/oauth/token`,
+            baseScopes: config.codex.auth.baseScopes,
+            defaultScopes: config.codex.auth.defaultScopes,
+            client: config.codex.auth.client,
+          },
         },
       },
     }),
@@ -533,18 +544,6 @@ function buildFiles(config, sources, targetName, version) {
         [target.serverKey]: {
           type: "streamable-http",
           url: mcpUrl,
-          extensions: {
-            "com.openai": {
-              auth: {
-                type: config.codex.auth.type,
-                authorizationUrl: `${target.portalOrigin}/oauth/authorize`,
-                tokenUrl: `${target.apiOrigin}/v1/oauth/token`,
-                baseScopes: config.codex.auth.baseScopes,
-                defaultScopes: config.codex.auth.defaultScopes,
-                client: config.codex.auth.client,
-              },
-            },
-          },
         },
       },
     }),
@@ -717,9 +716,34 @@ export function validate(config, targetName, files, version) {
   if (portable.version !== version) fail("version", "plugin.json version differs");
   const openaiExt = portable.extensions?.["com.openai"];
   if (!openaiExt) fail("schema", "plugin.json lacks extensions.com.openai");
-  exactKeys(openaiExt, ["interface"], "plugin.json extensions.com.openai");
+  exactKeys(openaiExt, ["interface", "auth"], "plugin.json extensions.com.openai");
   const openai = openaiExt.interface;
   if (!openai) fail("schema", "plugin.json lacks extensions.com.openai.interface");
+  const openaiAuth = openaiExt.auth;
+  if (!openaiAuth) fail("schema", "plugin.json lacks extensions.com.openai.auth");
+  exactKeys(
+    openaiAuth,
+    ["type", "authorizationUrl", "tokenUrl", "baseScopes", "defaultScopes", "client"],
+    "plugin.json extensions.com.openai.auth",
+  );
+  if (openaiAuth.type !== "oauth")
+    fail("schema", 'plugin.json extensions.com.openai.auth.type must be "oauth"');
+  if (openaiAuth.authorizationUrl !== `${target.portalOrigin}/oauth/authorize`)
+    fail("oauth", `plugin.json extensions.com.openai.auth.authorizationUrl must be ${target.portalOrigin}/oauth/authorize`);
+  if (openaiAuth.tokenUrl !== `${target.apiOrigin}/v1/oauth/token`)
+    fail("oauth", `plugin.json extensions.com.openai.auth.tokenUrl must be ${target.apiOrigin}/v1/oauth/token`);
+  for (const key of ["baseScopes", "defaultScopes"]) {
+    const list = openaiAuth[key];
+    if (
+      !Array.isArray(list) ||
+      list.length === 0 ||
+      !list.every((scope) => typeof scope === "string" && scope.length > 0)
+    )
+      fail("oauth", `plugin.json extensions.com.openai.auth.${key} must be a non-empty list of strings`);
+  }
+  if (openaiAuth.client?.mode !== "cimd")
+    fail("oauth", 'plugin.json extensions.com.openai.auth.client.mode must be "cimd"');
+  exactKeys(openaiAuth.client, ["mode"], "plugin.json extensions.com.openai.auth.client");
   if (openai.displayName !== target.displayName)
     fail("identity", "Codex displayName differs from target");
   if ((openai.defaultPrompt ?? []).length > 3)
@@ -772,50 +796,17 @@ export function validate(config, targetName, files, version) {
     fail("schema", "mcp.json must declare the Agent Plugins MCP schema");
   const claudeMcp = parse(files, `${pluginDir}/.mcp.json`);
   exactKeys(claudeMcp, ["mcpServers"], ".mcp.json");
-  for (const [path, config_, type, allowedKeys] of [
-    ["mcp.json", portableMcp, "streamable-http", ["type", "url", "extensions"]],
-    [".mcp.json", claudeMcp, "http", ["type", "url"]],
+  for (const [path, config_, type] of [
+    ["mcp.json", portableMcp, "streamable-http"],
+    [".mcp.json", claudeMcp, "http"],
   ]) {
     const servers = Object.entries(config_.mcpServers ?? {});
     if (servers.length !== 1 || servers[0][0] !== target.serverKey)
       fail("mcp", `${path} must hold exactly the ${target.serverKey} server`);
-    exactKeys(servers[0][1], allowedKeys, `${path} server`);
+    exactKeys(servers[0][1], ["type", "url"], `${path} server`);
     if (servers[0][1].type !== type || servers[0][1].url !== mcpUrl)
       fail("mcp", `${path} must point ${type} at ${mcpUrl}`);
   }
-  const mcpServerExt = portableMcp.mcpServers[target.serverKey].extensions;
-  if (!mcpServerExt) fail("schema", "mcp.json server lacks extensions");
-  exactKeys(mcpServerExt, ["com.openai"], "mcp.json server extensions");
-  const openaiAuth = mcpServerExt["com.openai"]?.auth;
-  if (!openaiAuth) fail("schema", "mcp.json server lacks extensions.com.openai.auth");
-  exactKeys(
-    mcpServerExt["com.openai"],
-    ["auth"],
-    "mcp.json server extensions.com.openai",
-  );
-  exactKeys(
-    openaiAuth,
-    ["type", "authorizationUrl", "tokenUrl", "baseScopes", "defaultScopes", "client"],
-    "mcp.json extensions.com.openai.auth",
-  );
-  if (openaiAuth.type !== "oauth")
-    fail("schema", 'mcp.json extensions.com.openai.auth.type must be "oauth"');
-  if (openaiAuth.authorizationUrl !== `${target.portalOrigin}/oauth/authorize`)
-    fail("oauth", `mcp.json extensions.com.openai.auth.authorizationUrl must be ${target.portalOrigin}/oauth/authorize`);
-  if (openaiAuth.tokenUrl !== `${target.apiOrigin}/v1/oauth/token`)
-    fail("oauth", `mcp.json extensions.com.openai.auth.tokenUrl must be ${target.apiOrigin}/v1/oauth/token`);
-  for (const key of ["baseScopes", "defaultScopes"]) {
-    const list = openaiAuth[key];
-    if (
-      !Array.isArray(list) ||
-      list.length === 0 ||
-      !list.every((scope) => typeof scope === "string" && scope.length > 0)
-    )
-      fail("oauth", `mcp.json extensions.com.openai.auth.${key} must be a non-empty list of strings`);
-  }
-  if (openaiAuth.client?.mode !== "cimd")
-    fail("oauth", 'mcp.json extensions.com.openai.auth.client.mode must be "cimd"');
-  exactKeys(openaiAuth.client, ["mode"], "mcp.json extensions.com.openai.auth.client");
 
   // Skill.
   checkSkill(text(files, `${pluginDir}/skills/${SKILL_NAME}/SKILL.md`), config, targetName);
