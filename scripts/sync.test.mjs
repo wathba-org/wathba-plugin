@@ -141,7 +141,7 @@ describe("service codes", () => {
     "messaging.otp.authentica",
     "domains.souq-t2",
     "calls.ai",
-    "shipping.torod",
+    "shipping.wathba",
     "realestate.ejar",
   ];
 
