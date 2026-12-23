@@ -132,6 +132,15 @@ export async function loadConfig() {
   }
   if (config.codex.defaultPrompt.length > 3)
     fail("config", "Codex allows at most 3 default prompts");
+  const codexAuth = config.codex.auth;
+  if (codexAuth?.type !== "oauth")
+    fail("config", 'codex.auth.type must be "oauth"');
+  if (!Array.isArray(codexAuth.baseScopes) || codexAuth.baseScopes.length === 0)
+    fail("config", "codex.auth.baseScopes must be a non-empty list");
+  if (!Array.isArray(codexAuth.defaultScopes) || codexAuth.defaultScopes.length === 0)
+    fail("config", "codex.auth.defaultScopes must be a non-empty list");
+  if (codexAuth.client?.mode !== "cimd")
+    fail("config", 'codex.auth.client.mode must be "cimd"');
   for (const prompt of config.codex.defaultPrompt)
     if (prompt.length > 128)
       fail("config", `default prompt over 128 characters: ${prompt}`);
@@ -512,6 +521,17 @@ function buildFiles(config, sources, targetName, version) {
             logoDark: "./assets/wathba-icon-dark.png",
             defaultPrompt: config.codex.defaultPrompt,
           },
+          // Agent Plugins 1.0.0 mcp.schema.json sets additionalProperties: false
+          // on streamableHttpServer (Codex CLI drops mcp.json if extra keys are
+          // added there), while plugin.schema.json explicitly carries extensions.
+          auth: {
+            type: config.codex.auth.type,
+            authorizationUrl: `${target.portalOrigin}/oauth/authorize`,
+            tokenUrl: `${target.apiOrigin}/v1/oauth/token`,
+            baseScopes: config.codex.auth.baseScopes,
+            defaultScopes: config.codex.auth.defaultScopes,
+            client: config.codex.auth.client,
+          },
         },
       },
     }),
@@ -521,7 +541,10 @@ function buildFiles(config, sources, targetName, version) {
     json({
       $schema: AGENT_MCP_SCHEMA,
       mcpServers: {
-        [target.serverKey]: { type: "streamable-http", url: mcpUrl },
+        [target.serverKey]: {
+          type: "streamable-http",
+          url: mcpUrl,
+        },
       },
     }),
   );
@@ -691,8 +714,36 @@ export function validate(config, targetName, files, version) {
   );
   if (portable.name !== target.plugin) fail("identity", "plugin.json name differs");
   if (portable.version !== version) fail("version", "plugin.json version differs");
-  const openai = portable.extensions?.["com.openai"]?.interface;
+  const openaiExt = portable.extensions?.["com.openai"];
+  if (!openaiExt) fail("schema", "plugin.json lacks extensions.com.openai");
+  exactKeys(openaiExt, ["interface", "auth"], "plugin.json extensions.com.openai");
+  const openai = openaiExt.interface;
   if (!openai) fail("schema", "plugin.json lacks extensions.com.openai.interface");
+  const openaiAuth = openaiExt.auth;
+  if (!openaiAuth) fail("schema", "plugin.json lacks extensions.com.openai.auth");
+  exactKeys(
+    openaiAuth,
+    ["type", "authorizationUrl", "tokenUrl", "baseScopes", "defaultScopes", "client"],
+    "plugin.json extensions.com.openai.auth",
+  );
+  if (openaiAuth.type !== "oauth")
+    fail("schema", 'plugin.json extensions.com.openai.auth.type must be "oauth"');
+  if (openaiAuth.authorizationUrl !== `${target.portalOrigin}/oauth/authorize`)
+    fail("oauth", `plugin.json extensions.com.openai.auth.authorizationUrl must be ${target.portalOrigin}/oauth/authorize`);
+  if (openaiAuth.tokenUrl !== `${target.apiOrigin}/v1/oauth/token`)
+    fail("oauth", `plugin.json extensions.com.openai.auth.tokenUrl must be ${target.apiOrigin}/v1/oauth/token`);
+  for (const key of ["baseScopes", "defaultScopes"]) {
+    const list = openaiAuth[key];
+    if (
+      !Array.isArray(list) ||
+      list.length === 0 ||
+      !list.every((scope) => typeof scope === "string" && scope.length > 0)
+    )
+      fail("oauth", `plugin.json extensions.com.openai.auth.${key} must be a non-empty list of strings`);
+  }
+  if (openaiAuth.client?.mode !== "cimd")
+    fail("oauth", 'plugin.json extensions.com.openai.auth.client.mode must be "cimd"');
+  exactKeys(openaiAuth.client, ["mode"], "plugin.json extensions.com.openai.auth.client");
   if (openai.displayName !== target.displayName)
     fail("identity", "Codex displayName differs from target");
   if ((openai.defaultPrompt ?? []).length > 3)
