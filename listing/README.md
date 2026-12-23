@@ -26,7 +26,10 @@ until every blocker for that directory is cleared.
    tool table on `main`, the listing for that surface.
    The four tools this listing describes are only on DEV. Submit once
    production serves them and `main` here carries this package (its release
-   tarball is what Gemini CLI installs).
+   tarball is what Gemini CLI installs). The Sandbox key text here and in the
+   root `README.md` is true only while the platform's `agent_sandbox_keys` flag
+   is on: don't bring it to `main` or submit it before that flag is on in
+   production.
 2. **OpenAI forbids generic executors.** Guideline 6.2b: "Expose each
    model-callable operation as a separate tool ... Do not use discovery,
    operation selection, or schema fetching with a generic executor to enable
@@ -116,16 +119,18 @@ rejects any icon that is not a square PNG of 48 to 4096 pixels under 5 MiB.
 through one catalog. Connect
 your coding agent and it reads your Wathba projects and notices, recommends
 services for your repository, follows each service's integration docs,
-creates sandbox projects, and updates an integration's API version after you
-confirm the exact plan. You sign in through the browser; the agent never sees
-an API key.
+creates sandbox projects, saves a Sandbox API key in your app's env file, and
+updates an integration's API version after you confirm the exact plan. You sign
+in through the browser. No API key is ever returned to the agent, and only you
+create Live keys.
 
 **Description (ar):** وثبة تمنح تطبيقك المدفوعات والتحقق برمز OTP والنطاقات عبر
 كتالوج واحد. اربط
 وكيلك البرمجي ليقرأ مشاريعك وتنبيهاتك في وثبة، ويقترح الخدمات المناسبة
-لمستودعك، ويتبع وثائق التكامل لكل خدمة، وينشئ مشاريع اختبارية، ويحدّث
-إصدار API للتكامل بعد تأكيدك للخطة بدقة. تسجّل الدخول عبر المتصفح، ولا يرى
-الوكيل أي مفتاح API.
+لمستودعك، ويتبع وثائق التكامل لكل خدمة، وينشئ مشاريع اختبارية، ويحفظ مفتاح API
+للبيئة التجريبية في ملف env في تطبيقك، ويحدّث إصدار API للتكامل بعد تأكيدك
+للخطة بدقة. تسجّل الدخول عبر المتصفح، ولا تُرسل وثبة أي مفتاح API إلى الوكيل
+أبدًا، وأنت وحدك من ينشئ مفاتيح البيئة المباشرة.
 
 **Category:** Developer tools
 
@@ -155,6 +160,7 @@ execute tools. Wathba's own operations:
 | `getServiceIntegrationDocs` | Read | A service's docs for its API version: runtime, operations, limits and troubleshooting |
 | `recommendServicesForRepository` | Read | Recommendations from a bounded repository profile built locally; no source code is sent |
 | `createProject` | Write | Creates one sandbox project (idempotent) |
+| `createSandboxKey` | Write | Creates one Sandbox API key and returns a one-time code, never the key. A command the agent runs in the member's project saves the key in the app's env file. Refused for Live |
 | `reportIssue` | Write | Sends a problem report to Wathba's team, only after the member confirms it |
 | `getDnsRecords` | Read | A registered domain's DNS records and name servers |
 | `changeDnsRecord` | Write | Adds, updates or deletes one DNS record the member asked for |
@@ -196,9 +202,10 @@ Directories review them too.
 | `confirm_wathba_domain_purchase` | Write (destructive) | Checks the code and the wallet, then buys the domain from the wallet |
 | `get_wathba_domain_purchase`, `list_wathba_domain_purchases` | Read | One purchase, or the project's purchases |
 
-API keys and signing secrets are shown to the member, never returned to the
-model, and approving a Live operation happens only on the member's signed-in
-Wathba page. The tools never
+No API key or signing secret is ever returned to the model. The agent can create
+a Sandbox key and save it in the app's env file through a one-time code. Live
+keys are the member's: only they create one, and it is shown only to them.
+Approving a Live operation happens only on the member's signed-in Wathba page. The tools never
 fund the wallet, accept provider terms or deploy on their own. Where the
 member allowed it on the consent page, `listProjects` can show them their own
 wallet balance, read-only.
