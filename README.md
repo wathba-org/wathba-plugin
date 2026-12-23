@@ -5,8 +5,8 @@ It connects Codex, the ChatGPT desktop app, Claude Code, Cursor, Gemini CLI and
 other Agent Plugins clients to Wathba's hosted MCP server, and adds one short skill that tells the
 agent how to use it. Payments, OTP and domains reach your app through Wathba. Members
 sign in through the browser (OAuth). The agent can create a Sandbox API key and save it in the
-app's env file through a one-time code. No API key is ever returned to the model, and only the
-member creates Live keys.
+app's env file through a one-time code. No Wathba tool returns an API key, but the agent can
+read the Sandbox key it saved. Only the member creates Live keys.
 
 | Environment | Branch | Install id | MCP server |
 |---|---|---|---|

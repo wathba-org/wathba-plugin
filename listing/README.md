@@ -121,16 +121,17 @@ your coding agent and it reads your Wathba projects and notices, recommends
 services for your repository, follows each service's integration docs,
 creates sandbox projects, saves a Sandbox API key in your app's env file, and
 updates an integration's API version after you confirm the exact plan. You sign
-in through the browser. No API key is ever returned to the agent, and only you
-create Live keys.
+in through the browser. No Wathba tool returns an API key, but the agent can
+read the Sandbox key it saved. Only you create Live keys.
 
 **Description (ar):** وثبة تمنح تطبيقك المدفوعات والتحقق برمز OTP والنطاقات عبر
 كتالوج واحد. اربط
 وكيلك البرمجي ليقرأ مشاريعك وتنبيهاتك في وثبة، ويقترح الخدمات المناسبة
 لمستودعك، ويتبع وثائق التكامل لكل خدمة، وينشئ مشاريع اختبارية، ويحفظ مفتاح API
 للبيئة التجريبية في ملف env في تطبيقك، ويحدّث إصدار API للتكامل بعد تأكيدك
-للخطة بدقة. تسجّل الدخول عبر المتصفح، ولا تُرسل وثبة أي مفتاح API إلى الوكيل
-أبدًا، وأنت وحدك من ينشئ مفاتيح البيئة المباشرة.
+للخطة بدقة. تسجّل الدخول عبر المتصفح. لا تُعيد أدوات وثبة أي مفتاح API،
+لكن الوكيل يستطيع قراءة مفتاح البيئة التجريبية الذي حفظه. وأنت وحدك من ينشئ
+مفاتيح البيئة المباشرة.
 
 **Category:** Developer tools
 
@@ -202,9 +203,10 @@ Directories review them too.
 | `confirm_wathba_domain_purchase` | Write (destructive) | Checks the code and the wallet, then buys the domain from the wallet |
 | `get_wathba_domain_purchase`, `list_wathba_domain_purchases` | Read | One purchase, or the project's purchases |
 
-No API key or signing secret is ever returned to the model. The agent can create
-a Sandbox key and save it in the app's env file through a one-time code. Live
-keys are the member's: only they create one, and it is shown only to them.
+No Wathba tool returns an API key or signing secret. The agent can create a
+Sandbox key, save it in the app's env file through a one-time code, and read it
+there. Live keys are the member's: only they create one, and Wathba shows it only
+to them.
 Approving a Live operation happens only on the member's signed-in Wathba page. The tools never
 fund the wallet, accept provider terms or deploy on their own. Where the
 member allowed it on the consent page, `listProjects` can show them their own
