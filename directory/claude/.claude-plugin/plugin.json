@@ -1,0 +1,24 @@
+{
+  "name": "wathba",
+  "displayName": "Wathba",
+  "version": "2.8.0",
+  "description": "Browse Wathba projects, account notices and integration docs for Saudi services. Create a project with a sandbox environment on request.",
+  "author": {
+    "name": "Wathba",
+    "email": "juriba@wathba.sa",
+    "url": "https://wathba.sa"
+  },
+  "homepage": "https://platform.wathba.sa/docs/mcp",
+  "repository": "https://github.com/wathba-org/wathba-plugin",
+  "license": "Apache-2.0",
+  "keywords": [
+    "wathba",
+    "وثبة",
+    "mcp",
+    "payments",
+    "otp",
+    "domains"
+  ],
+  "icon": "./.claude-plugin/icon.png",
+  "privacyPolicyUrl": "https://platform.wathba.sa/legal/privacy"
+}

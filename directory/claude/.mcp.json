@@ -1,0 +1,8 @@
+{
+  "mcpServers": {
+    "wathba": {
+      "type": "http",
+      "url": "https://api.wathba.sa/mcp/claude"
+    }
+  }
+}

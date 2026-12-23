@@ -80,6 +80,8 @@ const ROOT_SKILLS = "skills";
 // marketplace entry only name, source and description. The manifest carries
 // the logo Cursor shows; Cursor finds the skill and the MCP config itself.
 const CURSOR_MANIFEST = ".cursor-plugin/plugin.json";
+const CLAUDE_DIRECTORY = "directory/claude";
+const CLAUDE_ICON = "./.claude-plugin/icon.png";
 const CURSOR_LOGO = "assets/wathba-icon-light.png";
 const CURSOR_MARKETPLACE = ".cursor-plugin/marketplace.json";
 const CURSOR_MANIFEST_KEYS = [
@@ -214,11 +216,12 @@ export async function loadSources(config, skillBytes) {
   if (!Buffer.from(skill, "utf8").equals(bytes)) fail("skill", "SKILL.md is not UTF-8");
   const devReadme = await readFile(join(ROOT, "src/dev-branch-README.md"), "utf8");
   const license = await readFile(join(ROOT, "LICENSE"), "utf8");
-  return { icons, skill, devReadme, license };
+  const directorySkill = await readFile(join(ROOT, "src/claude/SKILL.md"), "utf8");
+  return { icons, skill, directorySkill, devReadme, license };
 }
 
 // Listing images must be square PNGs, 48 to 4096 pixels, at most 5 MiB
-// (OpenAI plugin submission requirements; hosts accept the same files).
+// (OpenAI plugin submission requirements). Claude has tighter limits.
 function checkListingImage(path, bytes) {
   const signature = "89504e470d0a1a0a";
   if (bytes.subarray(0, 8).toString("hex") !== signature || bytes.toString("ascii", 12, 16) !== "IHDR")
@@ -525,26 +528,59 @@ function buildFiles(config, sources, targetName, version) {
       },
     }),
   );
-  files.set(
-    `${pluginDir}/.claude-plugin/plugin.json`,
-    json({
-      name: target.plugin,
-      displayName: target.displayName,
-      version,
-      description,
-      author,
-      homepage: docsUrl,
-      repository: config.repository,
-      license: config.license,
-      keywords: config.keywords,
-    }),
-  );
-  files.set(
-    `${pluginDir}/.mcp.json`,
-    json({
-      mcpServers: { [target.serverKey]: { type: "http", url: mcpUrl } },
-    }),
-  );
+  // Direct installs (including Cursor) keep their existing resource. The
+  // directory is a separate bundle with its own OAuth audience and grant.
+  const claude = {
+    name: target.plugin,
+    displayName: target.displayName,
+    version,
+    description,
+    author,
+    homepage: docsUrl,
+    repository: config.repository,
+    license: config.license,
+    keywords: config.keywords,
+    icon: CLAUDE_ICON,
+    privacyPolicyUrl: `${target.portalOrigin}/legal/privacy`,
+  };
+  const server = (url) => json({
+    mcpServers: { [target.serverKey]: { type: "http", url } },
+  });
+  files.set(`${pluginDir}/.claude-plugin/plugin.json`, json(claude));
+  files.set(`${pluginDir}/${CLAUDE_ICON.slice(2)}`, sources.icons[targetName].light);
+  files.set(`${pluginDir}/.mcp.json`, server(mcpUrl));
+  files.set(`${CLAUDE_DIRECTORY}/.claude-plugin/plugin.json`, json({
+    ...claude,
+    description: `Browse ${target.displayName} projects, account notices and integration docs for Saudi services. Create a project with a sandbox environment on request.`,
+  }));
+  files.set(`${CLAUDE_DIRECTORY}/.mcp.json`, server(`${mcpUrl}/claude`));
+  files.set(`${CLAUDE_DIRECTORY}/skills/${SKILL_NAME}/SKILL.md`, sources.directorySkill);
+  files.set(`${CLAUDE_DIRECTORY}/${CLAUDE_ICON.slice(2)}`, sources.icons[targetName].light);
+  files.set(`${CLAUDE_DIRECTORY}/README.md`, `# ${target.displayName} for Claude
+
+Connect Claude to your ${target.displayName} workspace to read projects, account
+notices, service availability and integration documentation in English or
+Arabic. You can also create a project with its own sandbox environment.
+
+## Connect
+
+Install this bundle or connect to ${mcpUrl}/claude in Claude. Use one connection
+to avoid duplicate tools. Sign in with your existing ${target.displayName} account
+and review the project permissions. In Claude Code, open **/mcp** and select
+**${target.serverKey}** to authenticate or reconnect if the tools are missing.
+
+## Try it
+
+- List my Wathba projects and notices that need my attention.
+- Find the Wathba integration documentation for SMS verification.
+- Open the form to create a sandbox project named Store demo.
+
+Submitting the form creates a real project with a sandbox. This connection
+cannot enable services, create keys, run payments, fund a wallet or buy
+domains. Keep passwords, verification codes and keys out of chat.
+
+[Documentation](${docsUrl}) · [Privacy](${claude.privacyPolicyUrl}) · [Support](mailto:${author.email})
+`);
   // Cursor's docs name mcp.json (the Agent Plugins file above); its CLI
   // (2026.11.22) reads .mcp.json first. Both hold the same one server.
   files.set(
@@ -710,6 +746,29 @@ export function validate(config, targetName, files, version) {
   if (claudeManifest.version !== version)
     fail("version", "Claude plugin.json version differs");
 
+  const directoryManifest = parse(files, `${CLAUDE_DIRECTORY}/.claude-plugin/plugin.json`);
+  for (const manifest of [claudeManifest, directoryManifest]) {
+    if (manifest.name !== target.plugin || manifest.version !== version ||
+        manifest.icon !== CLAUDE_ICON || manifest.privacyPolicyUrl !== `${target.portalOrigin}/legal/privacy`)
+      fail("claude", "Claude identity, icon or privacy URL differs from target");
+  }
+  const iconPath = CLAUDE_ICON.slice(2);
+  for (const dir of [pluginDir, CLAUDE_DIRECTORY]) {
+    const icon = files.get(`${dir}/${iconPath}`);
+    if (!Buffer.isBuffer(icon)) fail("claude", `Missing ${dir}/${iconPath}`);
+    checkListingImage(iconPath, icon);
+    const width = icon.readUInt32BE(16);
+    if (width < 512 || width > 2048 || icon.length >= 2 * 1024 * 1024)
+      fail("claude", "Claude icon must be 512 to 2048 pixels and under 2 MiB");
+    if (!sameBytes(icon, files.get(`${pluginDir}/assets/wathba-icon-light.png`)))
+      fail("claude", `Claude icon in ${dir} differs from the target logo`);
+  }
+  const directorySkill = text(files, `${CLAUDE_DIRECTORY}/skills/${SKILL_NAME}/SKILL.md`);
+  checkSkill(directorySkill, config, targetName);
+  if (directorySkill === text(files, `${pluginDir}/skills/${SKILL_NAME}/SKILL.md`) ||
+      /playbook|nextStep|follow (it|the instructions)/i.test(directorySkill))
+    fail("claude", "Claude directory must not delegate to the full server's guidance");
+
   // Cursor manifest: same identity, a logo inside the plugin, and no
   // component paths, so Cursor discovers the plugin's skill and MCP config.
   const cursorManifest = parse(files, `${pluginDir}/${CURSOR_MANIFEST}`);
@@ -745,7 +804,10 @@ export function validate(config, targetName, files, version) {
     fail("schema", "mcp.json must declare the Agent Plugins MCP schema");
   const claudeMcp = parse(files, `${pluginDir}/.mcp.json`);
   exactKeys(claudeMcp, ["mcpServers"], ".mcp.json");
-  for (const [path, config_, type] of [
+  const directoryMcp = parse(files, `${CLAUDE_DIRECTORY}/.mcp.json`);
+  exactKeys(directoryMcp, ["mcpServers"], "Claude directory .mcp.json");
+  for (const [path, config_, type, url = mcpUrl] of [
+    ["Claude directory .mcp.json", directoryMcp, "http", `${mcpUrl}/claude`],
     ["mcp.json", portableMcp, "streamable-http"],
     [".mcp.json", claudeMcp, "http"],
   ]) {
@@ -753,8 +815,8 @@ export function validate(config, targetName, files, version) {
     if (servers.length !== 1 || servers[0][0] !== target.serverKey)
       fail("mcp", `${path} must hold exactly the ${target.serverKey} server`);
     exactKeys(servers[0][1], ["type", "url"], `${path} server`);
-    if (servers[0][1].type !== type || servers[0][1].url !== mcpUrl)
-      fail("mcp", `${path} must point ${type} at ${mcpUrl}`);
+    if (servers[0][1].type !== type || servers[0][1].url !== url)
+      fail("mcp", `${path} must point ${type} at ${url}`);
   }
 
   // Skill.
@@ -801,7 +863,7 @@ export function validate(config, targetName, files, version) {
 
 async function writeTree(outDir, files, targetName, config) {
   const target = config.targets[targetName];
-  const owned = [...MARKETPLACE_FILES, ROOT_SKILLS, `plugins/${target.plugin}`];
+  const owned = [...MARKETPLACE_FILES, CLAUDE_DIRECTORY, ROOT_SKILLS, `plugins/${target.plugin}`];
   if (targetName === "prod") owned.push("server.json");
   if (targetName === "dev") owned.push("README.md", "LICENSE");
   for (const path of owned) await rm(join(outDir, path), { recursive: true, force: true });
@@ -832,7 +894,7 @@ function sameBytes(a, b) {
 
 async function compareRoot(config, files) {
   const target = config.targets[config.rootTarget];
-  const trees = [`plugins/${target.plugin}`, ROOT_SKILLS];
+  const trees = [`plugins/${target.plugin}`, ROOT_SKILLS, CLAUDE_DIRECTORY];
   const committed = new Map();
   for (const tree of trees)
     for (const [path, value] of await readTree(ROOT, tree)) committed.set(path, value);

@@ -18,5 +18,7 @@
     "payments",
     "otp",
     "domains"
-  ]
+  ],
+  "icon": "./.claude-plugin/icon.png",
+  "privacyPolicyUrl": "https://platform.wathba.sa/legal/privacy"
 }
