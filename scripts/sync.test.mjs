@@ -141,18 +141,46 @@ describe("service codes", () => {
     "messaging.otp.authentica",
     "domains.souq-t2",
     "calls.ai",
-    "shipping.torod",
+    "shipping.wathba",
     "realestate.ejar",
+    "realestate.ejar-rental-request",
+    "realestate.ejar-contracts",
+    "realestate.ejar-contract-details",
+    "realestate.ejar-properties",
+    "realestate.ejar-units",
+    "realestate.brokerage-listings",
+  ];
+  // What those six real estate services are called as capabilities. They have
+  // a service code's shape, so the same rule keeps them on the server.
+  const capabilities = [
+    "nhci.rental-request-status",
+    "nhci.contract-search",
+    "nhci.contract-details",
+    "nhci.property-search",
+    "nhci.unit-search",
+    "nhci.broker-listings",
   ];
 
-  test("fails on every service code Wathba has today, quoted or bare", () => {
-    for (const code of today) {
+  test("fails on every service code and capability Wathba has today, quoted or bare", () => {
+    for (const code of [...today, ...capabilities]) {
       const escaped = code.replace(/\./g, "\\.");
       fails(skill(`Turn on \`${code}\` first.\n`), new RegExp(`names ${escaped},`));
       fails(skill(`Turn on ${code}.\n`), new RegExp(`names ${escaped},`));
       fails(skill(`- Wathba Pay (${code}): enable it.\n`), new RegExp(`names ${escaped},`));
     }
   });
+
+  // checkSkill reads SKILL.md only; this covers the READMEs, manifests and
+  // listing text built around it.
+  for (const target of ["prod", "dev"])
+    test(`${target}: no built file names a service code or capability`, async () => {
+      const real = await loadConfig();
+      const files = build(real, await loadSources(real), target, "9.9.9");
+      const leaks = [...files].flatMap(([path, content]) =>
+        [...today, ...capabilities].filter((code) => content.includes(code)).map((code) => `${path}: ${code}`),
+      );
+      assert.deepEqual(leaks, []);
+    });
 
   test("fails on a code of a kind that doesn't exist yet", () => {
     for (const code of ["insurance.tameeni", "logistics.fast_ship", "kyc.nafath-v2"])
