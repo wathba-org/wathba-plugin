@@ -262,8 +262,8 @@ function pluginReadme(config, target, mcpUrl, docsUrl, targetName) {
   return `# ${target.displayName}
 
 Connects Codex, Claude Code, Cursor, Gemini CLI and other Agent Plugins
-clients to ${environment} over MCP. The member signs in through the browser (OAuth); no API key or token
-ever goes through the chat.
+clients to ${environment} over MCP. The member signs in through the browser (OAuth); Wathba never
+puts an API key or sign-in token in the chat.
 
 - MCP server: ${mcpUrl}
 - Guide: ${docsUrl}

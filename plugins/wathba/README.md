@@ -1,8 +1,8 @@
 # Wathba
 
 Connects Codex, Claude Code, Cursor, Gemini CLI and other Agent Plugins
-clients to Wathba over MCP. The member signs in through the browser (OAuth); no API key or token
-ever goes through the chat.
+clients to Wathba over MCP. The member signs in through the browser (OAuth); Wathba never
+puts an API key or sign-in token in the chat.
 
 - MCP server: https://api.wathba.sa/mcp
 - Guide: https://platform.wathba.sa/docs/mcp
