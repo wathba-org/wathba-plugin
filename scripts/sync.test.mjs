@@ -138,6 +138,7 @@ describe("byte cap", () => {
 describe("service codes", () => {
   const today = [
     "payments.moyasar",
+    "payments.tamara",
     "messaging.otp.authentica",
     "domains.souq-t2",
     "calls.ai",
